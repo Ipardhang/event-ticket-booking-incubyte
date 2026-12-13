@@ -1,0 +1,20 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-cream font-sans text-ink antialiased; }
+  button, input, select { font: inherit; }
+}
+@layer components {
+  .font-display { font-family: 'Playfair Display', Georgia, serif; }
+  .input { @apply w-full rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm outline-none transition placeholder:text-black/35 focus:border-coral focus:ring-4 focus:ring-coral/10; }
+  .button-primary { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-coral px-5 py-3 text-sm font-bold text-white transition hover:bg-[#db5b42] disabled:opacity-60; }
+  .button-dark { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-bold text-white transition hover:bg-black/75; }
+  .button-outline { @apply rounded-xl border border-black/15 px-4 py-2.5 text-sm font-bold transition hover:border-coral hover:text-coral; }
+  .icon-button { @apply grid h-10 w-10 place-items-center rounded-full border border-black/10 text-black/60 transition hover:border-coral hover:text-coral; }
+  .card { @apply rounded-[1.75rem] border border-black/10 bg-white/65 p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl; }
+  .tag { @apply inline-flex rounded-full bg-mint px-3 py-1 text-[11px] font-bold uppercase tracking-[0.13em] text-emerald-950; }
+}
+

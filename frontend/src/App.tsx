@@ -1,0 +1,77 @@
+import { useEffect, useMemo, useState } from 'react';
+import { CalendarDays, ChevronRight, CircleUserRound, LogOut, MapPin, Plus, Search, ShieldCheck, Ticket, X } from 'lucide-react';
+import { api, type Booking, type Event, type User } from './lib/api';
+
+const money = (value: number) => `₹${value.toLocaleString('en-IN')}`;
+const dateLabel = (value: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+
+function App() {
+  const [user, setUser] = useState<User | null>(() => JSON.parse(localStorage.getItem('evently_user') ?? 'null'));
+  const [view, setView] = useState<'events' | 'bookings'>('events');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [events, setEvents] = useState<Event[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadEvents = async (filters = '') => {
+    try { setEvents((await api.events(filters)).events); } catch (error) { setNotice({ type: 'error', text: (error as Error).message }); }
+  };
+  const loadBookings = async () => {
+    try { setBookings((await api.bookings()).bookings); } catch (error) { setNotice({ type: 'error', text: (error as Error).message }); }
+  };
+  useEffect(() => { if (user) void loadEvents(); }, [user]);
+  useEffect(() => { if (user && view === 'bookings') void loadBookings(); }, [user, view]);
+
+  const search = () => {
+    const params = new URLSearchParams();
+    if (query) params.set('name', query);
+    if (category) params.set('category', category);
+    void loadEvents(params.toString());
+  };
+  const signOut = () => { localStorage.removeItem('evently_token'); localStorage.removeItem('evently_user'); setUser(null); };
+  const handleBook = async (event: Event) => {
+    const tickets = Number(window.prompt(`How many tickets for ${event.name}?`, '1'));
+    if (!Number.isInteger(tickets) || tickets < 1) return;
+    try { await api.book(event.id, tickets); setNotice({ type: 'success', text: 'Your tickets are confirmed.' }); await loadEvents(); }
+    catch (error) { setNotice({ type: 'error', text: (error as Error).message }); }
+  };
+  const handleCancel = async (booking: Booking) => {
+    try { await api.cancel(booking.id); setNotice({ type: 'success', text: 'Booking cancelled and tickets returned.' }); await Promise.all([loadBookings(), loadEvents()]); }
+    catch (error) { setNotice({ type: 'error', text: (error as Error).message }); }
+  };
+
+  if (!user) return <AuthScreen mode={authMode} setMode={setAuthMode} onSuccess={(result) => { localStorage.setItem('evently_token', result.token); localStorage.setItem('evently_user', JSON.stringify(result.user)); setUser(result.user); }} />;
+  return <div className="min-h-screen bg-cream text-ink">
+    <header className="border-b border-black/10 bg-cream/90 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-8">
+        <button className="flex items-center gap-3" onClick={() => setView('events')}><span className="grid h-10 w-10 place-items-center rounded-2xl bg-coral text-white"><Ticket size={21} /></span><span className="font-display text-2xl tracking-tight">evently<span className="text-coral">.</span></span></button>
+        <nav className="hidden items-center gap-2 md:flex"><NavButton active={view === 'events'} onClick={() => setView('events')}>Discover events</NavButton><NavButton active={view === 'bookings'} onClick={() => setView('bookings')}>My bookings</NavButton></nav>
+        <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-semibold">{user.name}</p><p className="text-xs text-black/50">{user.role === 'admin' ? 'Administrator' : user.email}</p></div><button className="icon-button" title="Sign out" onClick={signOut}><LogOut size={17} /></button></div>
+      </div>
+    </header>
+    <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8 lg:py-12">
+      {notice && <div className={`mb-6 flex items-center justify-between rounded-2xl px-4 py-3 text-sm ${notice.type === 'success' ? 'bg-mint text-emerald-950' : 'bg-red-100 text-red-900'}`}><span>{notice.text}</span><button onClick={() => setNotice(null)}><X size={16} /></button></div>}
+      {view === 'events' ? <><section className="mb-9 grid gap-6 rounded-[2rem] bg-ink px-6 py-9 text-white md:grid-cols-[1fr_auto] md:items-end md:px-10"><div><p className="mb-3 text-xs font-bold uppercase tracking-[0.24em] text-coral">Make a date with something great</p><h1 className="max-w-2xl font-display text-4xl leading-[1.05] md:text-6xl">Moments worth showing up for.</h1><p className="mt-4 max-w-xl text-white/60">Find concerts, conferences, theatre and sport happening near you.</p></div><div className="rounded-2xl bg-white/10 p-4 text-sm text-white/75"><p className="text-3xl font-semibold text-white">{events.length}</p><p>upcoming experiences</p></div></section><section className="mb-8 flex flex-col gap-3 md:flex-row"><div className="relative flex-1"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black/40" size={18} /><input className="input pl-11" placeholder="Search events by name" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && search()} /></div><select className="input md:w-48" value={category} onChange={(event) => { setCategory(event.target.value); setTimeout(search, 0); }}><option value="">All categories</option><option value="concert">Concert</option><option value="conference">Conference</option><option value="sports">Sports</option><option value="theatre">Theatre</option></select><button className="button-primary" onClick={search}>Search</button></section><div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{events.map((event) => <EventCard key={event.id} event={event} onBook={() => void handleBook(event)} onDelete={user.role === 'admin' ? async () => { await api.deleteEvent(event.id); await loadEvents(); } : undefined} onAddSeats={user.role === 'admin' ? async (seats) => { await api.addSeats(event.id, seats); await loadEvents(); } : undefined} />)}{events.length === 0 && <EmptyState text="No upcoming events match your search." />}</div>{user.role === 'admin' && <AdminCreate onCreated={async () => { await loadEvents(); setNotice({ type: 'success', text: 'Event created successfully.' }); }} />}</> : <BookingsView bookings={bookings} onCancel={handleCancel} />}
+    </main>
+  </div>;
+}
+
+function NavButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) { return <button onClick={onClick} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${active ? 'bg-ink text-white' : 'text-black/60 hover:bg-black/5'}`}>{children}</button>; }
+
+function AuthScreen({ mode, setMode, onSuccess }: { mode: 'login' | 'register'; setMode: (mode: 'login' | 'register') => void; onSuccess: (result: { token: string; user: User }) => void }) {
+  const [form, setForm] = useState({ name: '', email: '', password: '' }); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+  const submit = async (event: React.FormEvent) => { event.preventDefault(); setBusy(true); setError(''); try { onSuccess(mode === 'login' ? await api.login({ email: form.email, password: form.password }) : await api.register(form)); } catch (err) { setError((err as Error).message); } finally { setBusy(false); } };
+  return <main className="grid min-h-screen place-items-center bg-ink px-5 py-10"><div className="grid w-full max-w-5xl overflow-hidden rounded-[2rem] bg-cream shadow-2xl md:grid-cols-[1.05fr_.95fr]"><div className="hidden bg-coral p-10 text-white md:flex md:flex-col md:justify-between"><div><div className="mb-16 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-white text-coral"><Ticket size={21} /></span><span className="font-display text-2xl">evently.</span></div><h1 className="font-display text-6xl leading-[.95]">Go where the good things are.</h1></div><p className="max-w-xs text-white/75">A simple, joyful way to discover and book your next experience.</p></div><div className="p-7 sm:p-12"><p className="mb-2 text-xs font-bold uppercase tracking-[0.24em] text-coral">Welcome to evently</p><h2 className="font-display text-4xl">{mode === 'login' ? 'Good to see you.' : 'Let’s get you in.'}</h2><p className="mt-3 text-sm text-black/55">{mode === 'login' ? 'Sign in to manage your tickets.' : 'Create an account and start exploring.'}</p><form className="mt-8 space-y-4" onSubmit={submit}>{mode === 'register' && <input className="input" placeholder="Full name" required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}<input className="input" type="email" placeholder="Email address" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /><input className="input" type="password" placeholder="Password (8+ characters)" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />{error && <p className="rounded-xl bg-red-100 px-3 py-2 text-sm text-red-800">{error}</p>}<button disabled={busy} className="button-primary w-full">{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'} <ChevronRight size={17} /></button></form><button className="mt-6 text-sm text-black/50 underline underline-offset-4" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>{mode === 'login' ? 'Need an account? Register' : 'Already have an account? Sign in'}</button></div></div></main>;
+}
+
+function EventCard({ event, onBook, onDelete, onAddSeats }: { event: Event; onBook: () => void; onDelete?: () => Promise<void>; onAddSeats?: (seats: number) => Promise<void> }) { const soldOut = event.seats_available === 0; return <article className="card group"><div className="flex items-start justify-between"><span className="tag">{event.category}</span><span className="text-xs font-semibold text-black/40">{event.event_code}</span></div><h3 className="mt-8 font-display text-3xl leading-tight">{event.name}</h3><div className="mt-5 space-y-2 text-sm text-black/60"><p className="flex items-center gap-2"><CalendarDays size={16} className="text-coral" />{dateLabel(event.starts_at)}</p><p className="flex items-center gap-2"><MapPin size={16} className="text-coral" />{event.venue}</p></div><div className="mt-8 flex items-end justify-between border-t border-black/10 pt-5"><div><p className="text-xs text-black/45">from</p><p className="text-xl font-bold">{money(event.ticket_price)}</p><p className="text-xs text-black/45">{event.seats_available} seats left</p></div><button disabled={soldOut} onClick={onBook} className="button-dark disabled:cursor-not-allowed disabled:bg-black/20">{soldOut ? 'Sold out' : 'Book tickets'} <ChevronRight size={16} /></button></div>{onDelete && <div className="mt-5 flex gap-2 border-t border-black/10 pt-4"><button className="text-xs font-semibold text-red-700" onClick={() => void onDelete()}>Delete</button><button className="text-xs font-semibold text-black/50" onClick={() => { const seats = Number(window.prompt('Seats to add', '50')); if (Number.isInteger(seats) && seats > 0) void onAddSeats?.(seats); }}>+ Add seats</button></div>}</article>; }
+
+function BookingsView({ bookings, onCancel }: { bookings: Booking[]; onCancel: (booking: Booking) => void }) { return <section><div className="mb-9 flex items-end justify-between"><div><p className="mb-2 text-xs font-bold uppercase tracking-[0.24em] text-coral">Your tickets</p><h1 className="font-display text-5xl">My bookings.</h1></div><CircleUserRound className="hidden text-black/20 sm:block" size={48} /></div><div className="space-y-4">{bookings.map((booking) => <article key={booking.id} className="card flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-3"><span className={`tag ${booking.status === 'cancelled' ? 'bg-black/10 text-black/50' : ''}`}>{booking.status}</span><span className="text-xs text-black/40">#{booking.id}</span></div><h2 className="mt-3 font-display text-2xl">{booking.event_name}</h2><p className="mt-1 text-sm text-black/55">{dateLabel(booking.starts_at)} · {booking.venue}</p></div><div className="flex items-center justify-between gap-8 sm:justify-end"><div className="text-right"><p className="text-sm font-semibold">{booking.tickets} ticket{booking.tickets > 1 ? 's' : ''}</p><p className="text-lg font-bold">{money(booking.total_price)}</p></div>{booking.status === 'confirmed' && new Date(booking.starts_at).getTime() > Date.now() && <button className="button-outline" onClick={() => onCancel(booking)}>Cancel</button>}</div></article>)}{bookings.length === 0 && <EmptyState text="You haven’t booked anything yet." />}</div></section>; }
+
+function AdminCreate({ onCreated }: { onCreated: () => Promise<void> }) { const [open, setOpen] = useState(false); const [form, setForm] = useState({ event_code: '', name: '', venue: '', category: 'concert', starts_at: '', ticket_price: '', seats_available: '' }); const submit = async (e: React.FormEvent) => { e.preventDefault(); await api.addEvent({ ...form, starts_at: new Date(form.starts_at).toISOString(), ticket_price: Number(form.ticket_price), seats_available: Number(form.seats_available) } as Omit<Event, 'id'>); setOpen(false); setForm({ event_code: '', name: '', venue: '', category: 'concert', starts_at: '', ticket_price: '', seats_available: '' }); await onCreated(); }; return <section className="mt-12 rounded-[2rem] border border-dashed border-black/20 p-5 sm:p-7"><button className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)}><span><span className="flex items-center gap-2 font-semibold"><ShieldCheck size={17} className="text-coral" />Admin tools</span><span className="mt-1 block text-sm text-black/50">Create a new event for your audience.</span></span><span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white"><Plus size={17} /></span></button>{open && <form className="mt-6 grid gap-3 md:grid-cols-2" onSubmit={submit}>{[['event_code','Event code'],['name','Event name'],['venue','Venue'],['ticket_price','Ticket price'],['seats_available','Seats available']].map(([key, label]) => <input key={key} className="input" required placeholder={label} type={key.includes('price') || key.includes('seats') ? 'number' : 'text'} value={form[key as keyof typeof form]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />)}<select className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>concert</option><option>conference</option><option>sports</option><option>theatre</option></select><input className="input" required type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /><button className="button-primary md:col-span-2">Create event</button></form>}</section>; }
+function EmptyState({ text }: { text: string }) { return <div className="card col-span-full py-16 text-center text-black/50"><p>{text}</p></div>; }
+export default App;
+
