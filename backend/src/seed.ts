@@ -24,8 +24,8 @@ if (!existing?.count) {
   ];
   for (const event of sampleEvents) {
     await db.run(
-      'INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price, seats_available, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      ...event, new Date().toISOString()
+      'INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price, seats_available, total_seats, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      ...event, event[6], new Date().toISOString()
     );
   }
 }

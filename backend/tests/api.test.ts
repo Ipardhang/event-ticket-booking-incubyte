@@ -91,6 +91,16 @@ describe('booking business rules', () => {
     expect(events.body.events[0].seats_available).toBe(2);
   });
 
+  it('stores selected seats and prevents booking an occupied seat', async () => {
+    await createEvent({ seats_available: 5 });
+    const first = await request(app).post(`/api/events/${eventId}/book`).set('Authorization', `Bearer ${userToken}`).send({ tickets: 2, seats: ['A1', 'A2'] });
+    expect(first.status).toBe(201);
+    expect(JSON.parse(first.body.booking.selected_seats)).toEqual(['A1', 'A2']);
+    const second = await request(app).post(`/api/events/${eventId}/book`).set('Authorization', `Bearer ${userToken}`).send({ tickets: 1, seats: ['A2'] });
+    expect(second.status).toBe(409);
+    expect(second.body.error).toMatch(/selected seats/i);
+  });
+
   it('rejects bookings that exceed available seats without changing seats', async () => {
     await createEvent({ seats_available: 2 });
     const booking = await request(app).post(`/api/events/${eventId}/book`).set('Authorization', `Bearer ${userToken}`).send({ tickets: 3 });

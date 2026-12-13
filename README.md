@@ -1,6 +1,6 @@
 # Evently - Event Ticket Booking System
 
-Evently is a full-stack event ticket booking application built for the Incubyte TDD assessment. It supports JWT authentication, role-based admin management, event discovery, ticket booking, booking cancellation, SQLite persistence, and a responsive React/Tailwind interface.
+Evently is a full-stack event ticket booking application built for the Incubyte TDD assessment. It supports JWT authentication, role-based admin management, event discovery, BookMyShow-style seat selection, event detail modals, ticket booking, booking cancellation, SQLite persistence, and a responsive React/Tailwind interface.
 
 ## Technology
 
@@ -66,6 +66,7 @@ npm run build
 | POST | `/api/auth/login` | Public |
 | GET | `/api/events` | Authenticated |
 | GET | `/api/events/search` | Authenticated |
+| GET | `/api/events/:id/seats` | Authenticated |
 | POST | `/api/events` | Admin |
 | PUT | `/api/events/:id` | Admin |
 | DELETE | `/api/events/:id` | Admin |
@@ -84,6 +85,7 @@ npm run build
 - Only the booking owner can cancel a booking, and only before the event starts.
 - Cancellation is idempotency-safe: a cancelled booking cannot be cancelled again.
 - Cancellation restores the tickets to the event seat count.
+- Selected seats are stored with each booking and cannot be reserved twice.
 - Admin-only event management is protected by JWT role checks.
 
 ## TDD and Git workflow

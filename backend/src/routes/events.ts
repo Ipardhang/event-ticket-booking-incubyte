@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
-import { bookTickets } from './bookings.js';
+import { bookTickets, getSeatMap } from './bookings.js';
 import type { EventRecord } from '../types.js';
 
 const router = Router();
@@ -80,18 +80,31 @@ router.get('/search', async (req, res, next) => {
   }
 });
 
+router.get('/:id/seats', async (req, res, next) => {
+  try {
+    res.json(await getSeatMap(Number(req.params.id)));
+  } catch (error) {
+    if (error instanceof Error && error.message === 'EVENT_NOT_FOUND') {
+      res.status(404).json({ error: 'Event not found' });
+      return;
+    }
+    next(error);
+  }
+});
+
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
     const input = eventInput.parse(req.body);
     const db = await getDb();
     const result = await db.run(
-      'INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price, seats_available, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price, seats_available, total_seats, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       input.event_code,
       input.name,
       input.venue,
       input.category,
       input.starts_at,
       input.ticket_price,
+      input.seats_available,
       input.seats_available,
       new Date().toISOString()
     );
@@ -109,8 +122,8 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
     const id = Number(req.params.id);
     const db = await getDb();
     const result = await db.run(
-      'UPDATE events SET event_code = ?, name = ?, venue = ?, category = ?, starts_at = ?, ticket_price = ?, seats_available = ? WHERE id = ?',
-      input.event_code, input.name, input.venue, input.category, input.starts_at, input.ticket_price, input.seats_available, id
+      'UPDATE events SET event_code = ?, name = ?, venue = ?, category = ?, starts_at = ?, ticket_price = ?, seats_available = ?, total_seats = ? WHERE id = ?',
+      input.event_code, input.name, input.venue, input.category, input.starts_at, input.ticket_price, input.seats_available, input.seats_available, id
     );
     if (!result.changes) {
       res.status(404).json({ error: 'Event not found' });
@@ -145,7 +158,7 @@ router.post('/:id/add-seats', requireAdmin, async (req, res, next) => {
   try {
     const { seats } = seatsInput.parse(req.body);
     const db = await getDb();
-    const result = await db.run('UPDATE events SET seats_available = seats_available + ? WHERE id = ?', seats, Number(req.params.id));
+    const result = await db.run('UPDATE events SET seats_available = seats_available + ?, total_seats = total_seats + ? WHERE id = ?', seats, seats, Number(req.params.id));
     if (!result.changes) {
       res.status(404).json({ error: 'Event not found' });
       return;
@@ -159,8 +172,8 @@ router.post('/:id/add-seats', requireAdmin, async (req, res, next) => {
 
 router.post('/:id/book', async (req, res, next) => {
   try {
-    const { tickets } = ticketInput.parse(req.body);
-    const booking = await bookTickets(req.auth!.userId, Number(req.params.id), tickets);
+    const { tickets, seats } = z.object({ tickets: z.number().int().min(1).max(100000), seats: z.array(z.string()).optional() }).parse(req.body);
+    const booking = await bookTickets(req.auth!.userId, Number(req.params.id), tickets, seats);
     res.status(201).json({ booking });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -173,6 +186,8 @@ router.post('/:id/book', async (req, res, next) => {
       PAST_EVENT: 'Past or already-started events cannot be booked',
       INVALID_TICKETS: 'Tickets must be a whole number of at least 1',
       INSUFFICIENT_SEATS: 'Requested tickets exceed available seats'
+      ,INVALID_SEATS: 'One or more selected seats are unavailable or invalid',
+      SEATS_UNAVAILABLE: 'Not enough seats are available'
     };
     if (known.message in messages) {
       res.status(known.status ?? 400).json({ error: messages[known.message] });

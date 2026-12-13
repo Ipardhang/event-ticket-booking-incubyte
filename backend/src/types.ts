@@ -17,6 +17,7 @@ export interface EventRecord {
   starts_at: string;
   ticket_price: number;
   seats_available: number;
+  total_seats: number;
 }
 
 export interface BookingRecord {
@@ -30,5 +31,6 @@ export interface BookingRecord {
   event_name?: string;
   venue?: string;
   starts_at?: string;
+  selected_seats?: string;
 }
 

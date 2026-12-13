@@ -38,6 +38,7 @@ export async function migrate(db: AppDatabase): Promise<void> {
       starts_at TEXT NOT NULL,
       ticket_price REAL NOT NULL CHECK (ticket_price >= 0),
       seats_available INTEGER NOT NULL CHECK (seats_available >= 0),
+      total_seats INTEGER NOT NULL DEFAULT 0 CHECK (total_seats >= 0),
       created_at TEXT NOT NULL
     );
 
@@ -47,6 +48,7 @@ export async function migrate(db: AppDatabase): Promise<void> {
       event_id INTEGER NOT NULL REFERENCES events(id),
       tickets INTEGER NOT NULL CHECK (tickets >= 1),
       total_price REAL NOT NULL CHECK (total_price >= 0),
+      selected_seats TEXT NOT NULL DEFAULT '[]',
       booked_at TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled'))
     );
@@ -54,6 +56,15 @@ export async function migrate(db: AppDatabase): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_events_starts_at ON events(starts_at);
     CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings(user_id);
   `);
+
+  // Keep databases created before seat selection was introduced compatible.
+  try { await db.exec("ALTER TABLE events ADD COLUMN total_seats INTEGER NOT NULL DEFAULT 0"); } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes('duplicate column')) throw error;
+  }
+  try { await db.exec("ALTER TABLE bookings ADD COLUMN selected_seats TEXT NOT NULL DEFAULT '[]'"); } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes('duplicate column')) throw error;
+  }
+  await db.run('UPDATE events SET total_seats = seats_available WHERE total_seats = 0');
 }
 
 export async function closeDb(): Promise<void> {

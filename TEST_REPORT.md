@@ -10,8 +10,8 @@ npm test
 Result: **PASS**
 
 - Test files: 1 passed
-- Tests: 9 passed, 0 failed
-- Coverage areas: registration, duplicate accounts, JWT login, admin authorization, unique event codes, booking totals, seat validation, past-event protection, cancellation restoration, repeated cancellation protection, and booking ownership.
+- Tests: 10 passed, 0 failed
+- Coverage areas: registration, duplicate accounts, JWT login, admin authorization, unique event codes, booking totals, seat validation, selected-seat collision protection, past-event protection, cancellation restoration, repeated cancellation protection, and booking ownership.
 
 Production builds also passed:
 

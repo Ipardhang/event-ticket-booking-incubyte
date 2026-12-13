@@ -16,5 +16,11 @@
   .icon-button { @apply grid h-10 w-10 place-items-center rounded-full border border-black/10 text-black/60 transition hover:border-coral hover:text-coral; }
   .card { @apply rounded-[1.75rem] border border-black/10 bg-white/65 p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl; }
   .tag { @apply inline-flex rounded-full bg-mint px-3 py-1 text-[11px] font-bold uppercase tracking-[0.13em] text-emerald-950; }
+  .seat-grid { @apply grid max-h-80 grid-cols-10 gap-2 overflow-y-auto rounded-2xl border border-black/10 bg-black/[.03] p-4 sm:gap-2.5; }
+  .seat { @apply grid aspect-square min-w-0 place-items-center rounded-lg border text-[9px] font-bold transition sm:text-[10px]; }
+  .seat-available { @apply border-black/10 bg-white text-black/55 hover:border-coral hover:bg-coral/10; }
+  .seat-selected { @apply border-coral bg-coral text-white shadow-md; }
+  .seat-occupied { @apply cursor-not-allowed border-transparent bg-black/15 text-black/30 line-through; }
+  .legend-dot { @apply mr-1.5 inline-block h-3 w-3 rounded-full border border-black/10 align-[-2px]; }
 }
 
