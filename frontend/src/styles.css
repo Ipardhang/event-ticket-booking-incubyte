@@ -4,17 +4,33 @@
 @tailwind utilities;
 
 @layer base {
-  body { @apply bg-cream font-sans text-ink antialiased; }
+  body { @apply bg-cream font-sans text-ink antialiased; background-image: radial-gradient(circle at 8% 12%, rgba(240,107,79,.08), transparent 24rem), radial-gradient(circle at 92% 40%, rgba(203,232,209,.25), transparent 25rem); }
   button, input, select { font: inherit; }
 }
 @layer components {
   .font-display { font-family: 'Playfair Display', Georgia, serif; }
-  .input { @apply w-full rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm outline-none transition placeholder:text-black/35 focus:border-coral focus:ring-4 focus:ring-coral/10; }
+  .input { @apply w-full rounded-2xl border border-black/10 bg-white/75 px-4 py-3 text-sm outline-none transition placeholder:text-black/35 focus:border-coral focus:ring-4 focus:ring-coral/10; }
   .button-primary { @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-coral px-5 py-3 text-sm font-bold text-white transition hover:bg-[#db5b42] disabled:opacity-60; }
   .button-dark { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-bold text-white transition hover:bg-black/75; }
   .button-outline { @apply rounded-xl border border-black/15 px-4 py-2.5 text-sm font-bold transition hover:border-coral hover:text-coral; }
   .icon-button { @apply grid h-10 w-10 place-items-center rounded-full border border-black/10 text-black/60 transition hover:border-coral hover:text-coral; }
+  .logo-mark { @apply grid h-10 w-10 place-items-center rounded-2xl bg-coral text-white shadow-lg shadow-coral/20; }
+  .avatar { @apply grid h-9 w-9 place-items-center rounded-full bg-ink text-xs font-bold text-white; }
   .card { @apply rounded-[1.75rem] border border-black/10 bg-white/65 p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl; }
+  .event-card { @apply overflow-hidden rounded-[1.75rem] border border-black/10 bg-white/70 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:border-coral/30 hover:shadow-2xl; }
+  .event-image-wrap { @apply relative h-56 overflow-hidden; }
+  .event-image { @apply h-full w-full object-cover transition duration-700 group-hover:scale-105; }
+  .tag-light { @apply bg-white/90 text-ink backdrop-blur; }
+  .hero-panel { @apply relative isolate min-h-[390px] rounded-[2rem] bg-ink px-6 py-10 text-white shadow-2xl shadow-ink/10 sm:px-10 sm:py-12; }
+  .hero-panel::before { content: ''; @apply pointer-events-none absolute -left-20 -top-32 -z-10 h-72 w-72 rounded-full bg-coral/20 blur-3xl; }
+  .hero-stat { @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-2; }
+  .hero-photo { @apply absolute bottom-0 right-0 top-0 hidden w-[43%] overflow-hidden md:block; }
+  .hero-photo img { @apply h-full w-full object-cover opacity-75; }
+  .search-panel { @apply rounded-[1.5rem] border border-black/10 bg-white/60 p-4 shadow-sm backdrop-blur; }
+  .filter-label { @apply text-xs font-bold uppercase tracking-[0.12em] text-black/45; }
+  .section-kicker { @apply mb-1 text-xs font-bold uppercase tracking-[0.2em] text-coral; }
+  .detail-cover { @apply relative h-72 overflow-hidden; }
+  .detail-cover img { @apply h-full w-full object-cover; }
   .tag { @apply inline-flex rounded-full bg-mint px-3 py-1 text-[11px] font-bold uppercase tracking-[0.13em] text-emerald-950; }
   .seat-grid { @apply grid max-h-80 grid-cols-10 gap-2 overflow-y-auto rounded-2xl border border-black/10 bg-black/[.03] p-4 sm:gap-2.5; }
   .seat { @apply grid aspect-square min-w-0 place-items-center rounded-lg border text-[9px] font-bold transition sm:text-[10px]; }
